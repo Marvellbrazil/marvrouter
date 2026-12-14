@@ -21,6 +21,11 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
+      # gh resolves the target repo from the git remotes, and this job fetches the
+      # upstream repo too. Pin every gh call to the fork so `gh issue` and
+      # `gh workflow` never hit decolua/9router (where the upstream-sync label does
+      # not exist, which made the failure alert itself fail).
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,11 +36,10 @@ jobs:
           git config user.name "marvrouter-bot"
           git config user.email "marvrouter-bot@users.noreply.github.com"
 
-      - name: Add upstream remote
-        run: git remote add upstream https://github.com/decolua/9router.git
-
+      # Fetch by URL into a ref instead of adding an `upstream` remote: a remote
+      # entry would make gh's repo resolution ambiguous, and we only need the ref.
       - name: Fetch upstream
-        run: git fetch upstream master
+        run: git fetch --no-tags https://github.com/decolua/9router.git master:refs/remotes/upstream/master
 
       - name: Merge upstream/master
         id: sync
@@ -49,13 +53,13 @@ jobs:
       # build is dispatched explicitly, and only when upstream actually shipped a new version.
       - name: Build release for the new version
         if: steps.sync.outputs.status == 'merged' && steps.sync.outputs.version_changed == 'true'
-        run: gh workflow run build-release.yml --ref master
+        run: gh workflow run build-release.yml --ref master --repo "$GITHUB_REPOSITORY"
 
       - name: Close sync issues after recovery
         if: success()
         run: |
-          gh issue list --label upstream-sync --state open --json number --jq '.[].number' | while read -r number; do
-            gh issue close "$number" --comment "Sync recovered: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          gh issue list --repo "$GITHUB_REPOSITORY" --label upstream-sync --state open --json number --jq '.[].number' | while read -r number; do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Sync recovered: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           done
 
       - name: Report sync failure
@@ -76,6 +80,9 @@ jobs:
             echo
             echo "Run: ${RUN_URL}"
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ -z "$(gh issue list --label upstream-sync --state open --json number --jq '.[0].number // empty')" ]; then
-            gh issue create --label upstream-sync --title "Upstream sync is failing" --body "$BODY"
+          # Make sure the label exists before using it, so issue creation cannot fail
+          # on a fresh clone or a repo where the label was never created.
+          gh label create upstream-sync --repo "$GITHUB_REPOSITORY" --color ededed --description "Automated upstream sync failure" --force >/dev/null 2>&1 || true
+          if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --label upstream-sync --state open --json number --jq '.[0].number // empty')" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --label upstream-sync --title "Upstream sync is failing" --body "$BODY"
           fi
