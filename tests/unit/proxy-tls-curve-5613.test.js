@@ -6,7 +6,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const DEFAULT_CURVES = "X25519:prime256v1:secp384r1";
+// Upstream bcab1426 (v0.5.128) adopted the same fix with the OpenSSL P-256 /
+// P-384 spellings, which are the same curves as prime256v1 / secp384r1.
+const DEFAULT_CURVES = "X25519:P-256:P-384";
 const ENV_KEYS = [
   "NINEROUTER_TLS_ECDH_CURVE",
   "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy",

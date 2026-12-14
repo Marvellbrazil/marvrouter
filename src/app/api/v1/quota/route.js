@@ -4,7 +4,7 @@ import {
   getProviderConnections,
   getSettings,
   validateApiKey,
-  getApiKeyBySecret,
+  getApiKeyByKey,
 } from "@/lib/localDb";
 import {
   getDashboardUser,
@@ -46,7 +46,7 @@ export async function isAuthorized(request) {
   if (apiKey) {
     const isValid = await validateApiKey(apiKey);
     if (isValid) return true;
-    const keyRecord = await getApiKeyBySecret(apiKey);
+    const keyRecord = await getApiKeyByKey(apiKey);
     if (keyRecord?.isActive) return true;
   }
 

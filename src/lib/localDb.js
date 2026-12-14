@@ -26,7 +26,6 @@ export {
   getApiKeys,
   getApiKeyById,
   getApiKeyByKey,
-  getApiKeyBySecret,
   createApiKey,
   updateApiKey,
   deleteApiKey,

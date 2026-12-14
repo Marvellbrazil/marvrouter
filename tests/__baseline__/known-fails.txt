@@ -35,3 +35,8 @@ tests/unit/mimo-free.live.test.js :: MiMo Free anti-abuse gate (live) chat WITH 
 # which is not part of this repository.
 tests/unit/db-benchmark.test.js :: <suite failed to load>
 tests/unit/embeddings.cloud.test.js :: <suite failed to load>
+
+# Upstream regression, present on a pristine decolua/9router checkout (v0.6.2):
+# ea51fca8 rewrote BaseUrlSelect.js (picker + draft URL) but left this source-string
+# test asserting the old setCustomInput/onChange(current) shape.
+tests/unit/codex-settings-refresh.test.js :: keeps an unmatched active URL in the custom endpoint slot

@@ -39,7 +39,7 @@ vi.mock("@/lib/localDb", () => ({
   getProviderConnections: vi.fn(async () => mockConnections),
   getSettings: vi.fn(async () => ({ requireLogin: true, requireApiKey: true })),
   validateApiKey: vi.fn(async (key) => key === "valid-secret-key"),
-  getApiKeyBySecret: vi.fn(async (key) =>
+  getApiKeyByKey: vi.fn(async (key) =>
     key === "valid-secret-key" ? { key, isActive: true } : null,
   ),
 }));
